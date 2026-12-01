@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["data/raw/**", "reports/**"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: rvd
+          POSTGRES_PASSWORD: rvd
+          POSTGRES_DB: rvd
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rvd -d rvd"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://rvd:rvd@localhost:5432/rvd
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Tests
+        run: uv run pytest -q
+      - name: Full run on the committed snapshots
+        run: uv run python -m pipeline.run

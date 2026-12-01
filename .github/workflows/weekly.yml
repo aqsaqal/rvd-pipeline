@@ -1,0 +1,49 @@
+name: Weekly pipeline
+
+# Every Monday: download the new snapshot, rebuild the warehouse from all
+# snapshots, run the checks, and commit the snapshot and the report.
+on:
+  schedule:
+    - cron: "0 15 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: rvd
+          POSTGRES_PASSWORD: rvd
+          POSTGRES_DB: rvd
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rvd -d rvd"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://rvd:rvd@localhost:5432/rvd
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Download this week's snapshot
+        run: uv run python -m pipeline.extract
+      - name: Load, transform and check
+        run: uv run python -m pipeline.run
+      - name: Commit the snapshot and the report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/raw reports
+          if git diff --cached --quiet; then
+            echo "Nothing new this week."
+          else
+            git commit -m "Weekly snapshot $(date -u +%F)"
+            git push
+          fi
