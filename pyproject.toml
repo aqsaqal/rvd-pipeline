@@ -1,0 +1,13 @@
+[project]
+name = "rvd-pipeline"
+version = "0.1.0"
+description = "Weekly pipeline that builds a PostgreSQL history of Canadian respiratory virus test results"
+requires-python = ">=3.11,<3.14"
+dependencies = ["psycopg[binary]>=3.2"]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
